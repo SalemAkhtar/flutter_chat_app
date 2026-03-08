@@ -1,4 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
+final _firebase = FirebaseAuth.instance;
 
 class AuthScreen extends StatefulWidget {
   AuthScreen({super.key});
@@ -14,12 +17,34 @@ class _AuthScreenState extends State<AuthScreen> {
   var enteredEmail = '';
   var enteredPassword = '';
 
-  void _submit() {
+  void _submit() async {
     final _isValid = _form.currentState!.validate();
-    if (_isValid) {
-      _form.currentState!.save();
-      print(enteredEmail);
-      print(enteredPassword);
+    if (!_isValid) {
+      return;
+    }
+    _form.currentState!.save();
+    try {
+      if (_isLogin) {
+        final _userCredentials = await _firebase.signInWithEmailAndPassword(
+          email: enteredEmail,
+          password: enteredPassword,
+        );
+        print(_userCredentials);
+      } else {
+        final _userCredentials = await _firebase.createUserWithEmailAndPassword(
+          email: enteredEmail,
+          password: enteredPassword,
+        );
+        print(_userCredentials);
+      }
+    } on FirebaseAuthException catch (error) {
+      if (error.code == 'Email-already-in-use') {
+        //....
+      }
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message ?? 'authentication failed')),
+      );
     }
   }
 
@@ -39,7 +64,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   bottom: 20,
                 ),
                 width: 200,
-                child: Image.asset(''),
+                child: Image.asset('assets/images/chat.png'),
               ),
               Card(
                 margin: EdgeInsets.all(20),
